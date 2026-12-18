@@ -1,19 +1,6 @@
 # Aurora
 
-A Pomodoro e-ink timer for your wrist!
-
-Featuring a very readable watchface with literally zero other UIs or menus. The entire firmware acts on a single display with only a sleep screen.
-
-Press the top right or bottom right buttons to cycle through the Pomodoro presets. The clock will show the focus minutes on top and the break minutes on the bottom! Hold the bottom right button to toggle daylight savings.
-
-Use the bottom left button to pause/start the timer, or hold it to restart. It will vibrate whenever its time to take a break or start working!
-When you plug the device in, it will run an NTP sync and go to sleep.
-
-Everything is as optimized as possible for battery life and quick display refreshes with as few full refreshes as possible!
-
-## Config
-
-Put this in a `AuroraSettings.h` file in the project root!
+Put this in a `AuroraSettings.h` file in the project root and modify it to suit your needs:
 
 ```c
 #pragma once
@@ -65,3 +52,5 @@ static const PomodoroPreset POMODORO_PRESETS[] = {
 #define POMODORO_PRESET_COUNT \
   (sizeof(POMODORO_PRESETS) / sizeof(POMODORO_PRESETS[0]))
 ```
+
+Then just run `pio run -t upload`
