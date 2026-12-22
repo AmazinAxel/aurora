@@ -37,24 +37,35 @@ void buttonsBegin() {
 
 bool buttonsArmWake() {
   uint64_t mask = 0;
-  bool all_armed = true;
+  int held_pin = -1;
+  int held = 0;
   for (int pin : kPins) {
-    // ANY_HIGH on a pin already high would wake straight back up, forever.
-    if (digitalRead(pin) == HIGH) {
-      all_armed = false;
-      continue;
-    }
-    mask |= 1ULL << pin;
     // Digital pulls are switched off in deep sleep, so the pins would float
-    // and could spuriously trigger the ANY_HIGH wake.
+    // and could spuriously trigger a wake. A held pin needs its pulldown too:
+    // the release wake below waits for it to read low.
     if (hasInternalPulldown(pin)) {
       rtc_gpio_pulldown_en((gpio_num_t)pin);
     }
+    // ANY_HIGH on a pin already high would wake straight back up, forever.
+    if (digitalRead(pin) == HIGH) {
+      held_pin = pin;
+      held++;
+      continue;
+    }
+    mask |= 1ULL << pin;
   }
   if (mask != 0) {
     esp_sleep_enable_ext1_wakeup(mask, ESP_EXT1_WAKEUP_ANY_HIGH);
   }
-  return all_armed;
+  // A held button wakes the watch on its release instead, so it is armed again
+  // the moment it is free rather than on a recheck timer. EXT0 takes a single
+  // pin, but it can wait for low where EXT1 cannot on ESP32 classic. It also
+  // keeps RTC_PERIPH powered through the sleep, which costs a little current
+  // only while a button is stuck, and keeps the other pins' pulldowns live.
+  if (held == 1) {
+    esp_sleep_enable_ext0_wakeup((gpio_num_t)held_pin, 0);
+  }
+  return held <= 1;
 }
 
 Button buttonsFromWakeMask(uint64_t mask) {

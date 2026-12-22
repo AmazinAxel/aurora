@@ -14,8 +14,9 @@ void buttonsBegin();
 Button buttonsFromWakeMask(uint64_t mask);
 
 // EXT1 ANY_HIGH on every button not currently held, with RTC pulldowns
-// re-armed. Just before deep sleep. False if a held button was left out, which
-// then needs a timer wake to arm it once released.
+// re-armed, and EXT0 on the release of a single held one. Just before deep
+// sleep. False if more than one button is held: only one release can be
+// waited on, so the rest need a timer wake to arm them once released.
 bool buttonsArmWake();
 
 // Blocks until release or HOLD_DURATION_MS, whichever comes first. Not

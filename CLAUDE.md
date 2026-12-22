@@ -122,7 +122,7 @@ Typography:
 
 - Charger: plug-in edge (rail step, timer wakes only) → cover, then NTP sync. No unplug detection; top-left leaves cover. Result not shown. Charged while on cover: seen as a rise when top-left leaves it; syncs after the draw.
 - NTP steps > 1 day rejected unless never synced, RTC integrity lost, or next sync asks the same step within 60 s (`timeApplyNtp`; NTP unauthenticated).
-- Held buttons left out of EXT1 mask (else instant re-wake loop); if nothing else would wake it, 60 s timer re-arms them.
+- Held buttons left out of EXT1 mask (else instant re-wake loop). One held: EXT0 wakes on its release (level low) and re-arms it, no timer; the wake reads as a tick. Two or more: EXT0 takes one pin, so a 60 s timer re-arms the rest if nothing else would wake it. EXT0 keeps RTC_PERIPH on for that sleep (untested on device).
 - Cover: entering clears the pomodoro (hold, plug-in, flat battery); never resumes. No timer wake, barring a stuck button. Only top-left responds; others swallowed. Entering cover while on it draws nothing.
 - Top-right has no hold → acts without waiting hold window.
 - Buzzing: any press acks + starts next phase.
@@ -164,7 +164,7 @@ Latency / battery:
 - Direct SSD1681 driver + 1bpp blit replacing GxEPD2 + Adafruit GFX: BUSY waits replace ~40 ms fixed reset/init delays (10+2+10+10+10 ms), faster draw, maybe 10-20 KB flash. Would also remove BUSY re-check loop, the last polling-like code. High effort.
 - Pure ESP-IDF or hybrid build with own sdkconfig: prebuilt starts at 160 MHz with PLL, `CONFIG_ESP32_RTC_CLK_CAL_CYCLES=1024` (~7 ms per wake); could lower both, watchdogs off. Guess 50-100 KB flash (coredump ~12 KB, BT ~5, IPv6 ~6, WPA3/crypto). Largest boot gain; no toggles left without it. PlatformIO `framework = arduino, espidf`.
 - Custom partial LUT (`0x32`): ~460 ms refresh is most visible latency, shortest path to faster. Risks ghosting/panel; tuning needs device.
-- RTC_PERIPH explicit off: only if all buttons proven external-pulldown, else false-wake storm. IDF 5 source auto-powers it off with EXT1; this core's IDF 4.4 not checked, so internal pulldowns may already do nothing.
+- RTC_PERIPH explicit off: only if all buttons proven external-pulldown, else false-wake storm. IDF 5 source auto-powers it off with EXT1. IDF 4.4 source (checked v4.4.7) does too, and then `ext1_wakeup_prepare` disables pulls on EXT1 pins, so `rtc_gpio_pulldown_en` does nothing on those sleeps. But `get_power_down_flags` turns AUTO into ON for the rest of the boot once any light sleep arms GPIO wake (BUSY wait, button waits), so wakes that drew or waited sleep with RTC_PERIPH on and pulldowns live; no-draw wakes sleep with it off. Sleep current may differ between the two; unmeasured.
 - Static IP: skips DHCP; latency only (sync on charger), breaks on other networks.
 - Hand-rolled SNTP over UDP: few KB flash. Flash barely matters now (no validation at wake).
 - 1 ADC sample on button wakes: under 1 ms, noisier reading raises false cover-exit syncs. Advised skip.
