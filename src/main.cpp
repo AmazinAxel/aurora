@@ -57,8 +57,9 @@ void enterCover() {
 [[noreturn]] void deepSleep(uint64_t sleep_ms) {
   powerPrepareDeepSleep();
 
-  // A stuck button is left out of the wake mask, so without this it could
-  // never be armed again once freed.
+  // A stuck button is left out of the press mask and wakes the watch on its
+  // release instead. Only one release can be waited on, so with two or more
+  // held the rest could never be armed again once freed without this.
   if (!buttonsArmWake() && sleep_ms == 0) {
     sleep_ms = kStuckButtonRecheckMs;
   }
@@ -251,6 +252,8 @@ void setup() {
     sync_after_draw = handleButton(
         buttonsFromWakeMask(esp_sleep_get_ext1_wakeup_status()), now_utc);
   } else {
+    // Timer, or EXT0: a stuck button finally released, which is no press to
+    // act on. Either way it reads like a tick.
     now_utc = handleCharger(now_utc);
     pomodoroTick(now_utc);
   }
